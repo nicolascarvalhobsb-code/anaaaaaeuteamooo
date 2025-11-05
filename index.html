@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Você me ama?</title>
+  <style>
+    :root{
+      --bg1:#ff9a9e; /* warm pink */
+      --bg2:#fecfef; /* soft */
+      --card: rgba(255,255,255,0.12);
+      --glass: rgba(255,255,255,0.18);
+      --accent: #ff416c;
+      --accent-2: #ff4b2b;
+      --shadow: 0 8px 30px rgba(0,0,0,0.25);
+      --glass-border: rgba(255,255,255,0.35);
+      --blur: 10px;
+      font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+
+    /* page layout */
+    html,body{height:100%;margin:0}
+    body{
+      display:grid;place-items:center;min-height:100vh;
+      background: radial-gradient(60% 60% at 10% 20%, rgba(255,255,255,0.08), transparent 10%),
+                  linear-gradient(135deg,var(--bg1),var(--bg2));
+      overflow:hidden;color:#fff;
+    }
+
+    /* subtle vignette */
+    body::after{
+      content:"";position:fixed;inset:0;pointer-events:none;
+      background:linear-gradient(180deg, rgba(0,0,0,0.06), rgba(0,0,0,0.18));
+      mix-blend-mode:multiply;
+    }
+
+    /* floating hearts */
+    .heart-field{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+    .heart{
+      position:absolute;bottom:-10%;width:22px;height:22px;
+      transform:translateX(-50%) scale(1);
+      opacity:0.9;filter:drop-shadow(0 6px 14px rgba(255,0,90,0.18));
+      animation:floatUp linear infinite;
+    }
+    .heart svg{width:100%;height:100%}
+    @keyframes floatUp{
+      0%{transform:translateY(0) translateX(-50%) scale(0.9);opacity:0}
+      10%{opacity:1}
+      100%{transform:translateY(-140vh) translateX(120px) scale(1.1);opacity:0}
+    }
+
+    /* main card */
+    .card{
+      width:min(760px, 92vw);max-width:980px;padding:36px;border-radius:20px;
+      background:linear-gradient(135deg,var(--card), rgba(255,255,255,0.02));
+      backdrop-filter: blur(var(--blur));box-shadow:var(--shadow);
+      border:1px solid var(--glass-border);position:relative;z-index:2;overflow:hidden;
+    }
+
+    .card-grid{display:grid;grid-template-columns:1fr 380px;gap:28px;align-items:center}
+    @media(max-width:880px){.card-grid{grid-template-columns:1fr;gap:18px}}
+
+    .left{padding:8px 6px}
+    .title{font-size:clamp(28px,4.6vw,44px);line-height:1.02;margin:0 0 8px 0;font-weight:700;letter-spacing:-0.02em}
+    .subtitle{margin:0 0 18px 0;color:rgba(255,255,255,0.9);font-weight:500}
+
+    .question{display:flex;gap:12px;align-items:center}
+    .question .bubble{
+      font-size:26px;padding:18px 22px;border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,0.06),rgba(255,255,255,0.02));
+      border:1px solid rgba(255,255,255,0.06);box-shadow:0 6px 20px rgba(0,0,0,0.2) inset;
+    }
+
+    .cta{display:flex;gap:12px;margin-top:18px}
+    .btn{cursor:pointer;padding:12px 18px;border-radius:12px;border:0;font-weight:700;font-size:16px;transition:transform .18s ease, box-shadow .18s ease}
+    .btn:active{transform:translateY(2px)}
+    .btn-yes{background:linear-gradient(90deg,var(--accent),var(--accent-2));box-shadow:0 8px 28px rgba(255,77,98,0.24);color:white}
+    .btn-no{background:transparent;color:white;border:1px solid rgba(255,255,255,0.12)}
+
+    /* disabled button visual */
+    .btn[disabled]{opacity:0.55;cursor:not-allowed;transform:none;box-shadow:none;border-color:rgba(255,255,255,0.06)}
+
+    /* right panel: portrait */
+    .right{display:flex;align-items:center;justify-content:center}
+    .avatar{
+      width:280px;height:280px;border-radius:30px;display:grid;place-items:center;position:relative;
+      background:linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));border:1px solid rgba(255,255,255,0.06);
+      box-shadow:0 18px 50px rgba(0,0,0,0.32);
+    }
+    .avatar img{width:86%;height:86%;object-fit:cover;border-radius:18px;display:block}
+
+    /* tiny sparkle */
+    .sparkle{position:absolute;top:12px;right:18px;font-size:18px;opacity:0.95}
+
+    /* confirmation modal */
+    .modal{position:fixed;inset:0;display:grid;place-items:center;background:rgba(0,0,0,0.45);z-index:7;opacity:0;pointer-events:none;transition:opacity .25s ease}
+    .modal.show{opacity:1;pointer-events:auto}
+    .modal-card{width:min(520px,92vw);padding:30px;border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,0.07),rgba(255,255,255,0.03));backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.12);text-align:center}
+    .modal h2{margin:0 0 8px 0;font-size:28px}
+    .modal p{margin:0 0 18px 0;color:rgba(255,255,255,0.9)}
+    .close{margin-top:12px}
+
+    /* footer small */
+    .small{font-size:13px;color:rgba(255,255,255,0.8);margin-top:8px}
+
+    /* animated hearts burst */
+    .burst{position:absolute;inset:0;pointer-events:none;z-index:5}
+    .burst .bheart{position:absolute;width:18px;height:18px;opacity:0;transform:scale(0.8);}
+
+    /* nice focus styles */
+    .btn:focus{outline:3px solid rgba(255,255,255,0.08);outline-offset:3px}
+
+    /* small responsive tweaks */
+    @media(max-width:480px){.avatar{width:200px;height:200px;border-radius:14px}}
+
+  </style>
+</head>
+<body>
+
+  <div class="heart-field" aria-hidden="true"></div>
+
+  <main class="card" role="main" aria-labelledby="title">
+    <div class="card-grid">
+      <section class="left">
+        <h1 id="title" class="title">Você mim ama?</h1>
+        <p class="subtitle">uma pergunta simplessss</p>
+
+        <div class="question">
+          <div class="bubble">💌</div>
+          <div>
+            <div style="font-size:18px;font-weight:600">mim diz a verdade</div>
+            <div class="small">😔</div>
+          </div>
+        </div>
+
+        <div class="cta" role="group" aria-label="respostas">
+          <button class="btn btn-yes" id="yesBtn">Sim — e muito</button>
+          <button class="btn btn-no" id="noBtn" disabled aria-disabled="true" title="Opção desativada">Ainda não sei</button>
+        </div>
+
+        <p class="small">Dica: a opção "Ainda não sei" foi desativada nesta versão.</p>
+      </section>
+
+      <aside class="right" aria-hidden="true">
+        <div class="avatar">
+          <!-- placeholder picture (user can replace) -->
+          <img src="Screenshot 2025-11-04 220641.png" alt="Foto romântica" />
+          <div class="sparkle">✨</div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- modal -->5
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card" role="document">
+      <h2 id="modalTitle">aafff eu te amo muitoo</h2>
+      <p id="modalText">muito mesmo minha princesa</p>
+      <div class="close">
+        <button class="btn btn-yes" id="modalClose">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="burst" id="burst"></div>
+
+  <script>
+    // utility: create floating hearts in background
+    const heartField = document.querySelector('.heart-field');
+    const colors = ['#ff6b81','#ff7aa2','#ff9dbb','#ffd1dc'];
+    for(let i=0;i<16;i++){
+      const h = document.createElement('div');
+      h.className='heart';
+      h.style.left = Math.random()*100 + '%';
+      h.style.animationDuration = (9+Math.random()*8).toFixed(2)+'s';
+      h.style.animationDelay = (Math.random()*6).toFixed(2)+'s';
+      h.innerHTML = `<svg viewBox="0 0 24 24" fill="${colors[i%colors.length]}" xmlns="http://www.w3.org/2000/svg"><path d="M12 21s-7-4.35-9-7.1C-0.4 9.9 3.6 4 8.5 6.2 10.1 7 12 9 12 9s1.9-2 3.5-2.8C20.4 4 24.4 9.9 21 13.9 19 16.6 12 21 12 21z"/></svg>`;
+      h.style.opacity = 0.95 - Math.random()*0.25;
+      heartField.appendChild(h);
+    }
+
+    // buttons
+    const yesBtn = document.getElementById('yesBtn');
+    const noBtn = document.getElementById('noBtn');
+    const modal = document.getElementById('modal');
+    const modalClose = document.getElementById('modalClose');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalText = document.getElementById('modalText');
+    const burst = document.getElementById('burst');
+
+    yesBtn.addEventListener('click', ()=>{
+      // show modal with animated hearts burst
+      modal.classList.add('show');
+      modal.setAttribute('aria-hidden','false');
+      modalTitle.textContent = 'aaafff eu te amooo';
+      modalText.textContent = 'muito mesmo minha pricesa ';
+      createBurst();
+    });
+
+    modalClose.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e)=>{ if(e.target===modal) closeModal(); });
+
+    function closeModal(){
+      modal.classList.remove('show');
+      modal.setAttribute('aria-hidden','true');
+      burst.innerHTML='';
+    }
+
+    // "No" button is intentionally disabled and non-interactive for a clear experience.
+    // It remains in the UI for appearance but can't be activated (disabled attribute in HTML).
+    // For accessibility, we keep it skipped from tab order while disabled.
+
+    // burst: generate floating hearts around the modal
+    function createBurst(){
+      burst.innerHTML='';
+      for(let i=0;i<22;i++){
+        const b = document.createElement('div');
+        b.className='bheart';
+        b.style.left = 50 + (Math.random()*140-70) + '%';
+        b.style.top = 50 + (Math.random()*60-30) + '%';
+        const s = 8 + Math.random()*28;
+        b.style.width = s+'px';b.style.height = s+'px';
+        b.style.opacity = 0.95;
+        b.innerHTML = `<svg viewBox="0 0 24 24" fill="${['#ff6b81','#ff9dbb','#ffd1dc'][Math.floor(Math.random()*3)]}" xmlns="http://www.w3.org/2000/svg"><path d="M12 21s-7-4.35-9-7.1C-0.4 9.9 3.6 4 8.5 6.2 10.1 7 12 9 12 9s1.9-2 3.5-2.8C20.4 4 24.4 9.9 21 13.9 19 16.6 12 21 12 21z"/></svg>`;
+        burst.appendChild(b);
+        // animate with JS
+        animateHeart(b);
+      }
+    }
+
+    function createSoftBurst(){
+      burst.innerHTML='';
+      for(let i=0;i<10;i++){
+        const b = document.createElement('div');
+        b.className='bheart';
+        b.style.left = 50 + (Math.random()*100-50) + '%';
+        b.style.top = 56 + (Math.random()*30) + '%';
+        const s = 10 + Math.random()*20;
+        b.style.width = s+'px';b.style.height = s+'px';
+        b.innerHTML = `<svg viewBox="0 0 24 24" fill="#ffdede" xmlns="http://www.w3.org/2000/svg"><path d="M12 21s-7-4.35-9-7.1C-0.4 9.9 3.6 4 8.5 6.2 10.1 7 12 9 12 9s1.9-2 3.5-2.8C20.4 4 24.4 9.9 21 13.9 19 16.6 12 21 12 21z"/></svg>`;
+        burst.appendChild(b);
+        animateHeart(b, true);
+      }
+    }
+
+    function animateHeart(node, soft=false){
+      const dur = 1400 + Math.random()*1200;
+      const dx = (Math.random()*320 - 160);
+      const dy = -(200 + Math.random()*220);
+      node.animate([
+        {transform:'translate(0,0) scale(0.6)', opacity:1},
+        {transform:`translate(${dx}px, ${dy}px) scale(1)`, opacity:0}
+      ],{duration:dur, easing: 'cubic-bezier(.2,-0.2,.25,1)', iterations:1});
+      setTimeout(()=>{ try{ node.remove(); }catch(e){} }, dur+80);
+    }
+
+    // small accessibility: keyboard 'Y' for yes, 'N' for no
+    document.addEventListener('keydown', (e)=>{
+      if(e.key.toLowerCase()==='y') yesBtn.click();
+      if(e.key.toLowerCase()==='n') noBtn.click();
+      if(e.key==='Escape') closeModal();
+    });
+
+    // allow user to replace image by clicking avatar -> prompts for URL (simple UX)
+    const avatarImg = document.querySelector('.avatar img');
+    avatarImg.addEventListener('click', ()=>{
+      const url = prompt('Cole a URL da imagem que deseja usar (ou deixe em branco):');
+      if(url) avatarImg.src = url;
+    });
+
+  </script>
+</body>
+</html>
